@@ -1,0 +1,9 @@
+uji,nilai_numerik,pembanding,selisih_persen,lulus
+"V1 Hitungan manual (H=0,40; h=0,10 m)",0.34711079049639815,0.34641016151377546,0.20225416585963077,ya
+V2 Simetri x(h) = x(H-h),0.3065263927187538,0.0,0.3065263927187538,ya
+V3 Posisi maksimum h* = H/2 (m),0.2,0.2,0.0,ya
+V3b Jangkauan maksimum = H (m),0.40099048020603056,0.4,0.24762005150763544,ya
+V4 Laju saat jatuh = sqrt(2gH) (m/s),2.8047291385015614,2.8014282071829006,0.16380972236046476,ya
+"V5 Kolaps x/H terhadap h/H (selisih maks, tanpa satuan)",0.0037906695597214046,0.0,0.37906695597214046,ya
+V6 x proporsional terhadap Cv (selisih maks),9.2148511043888e-15,0.0,9.2148511043888e-13,ya
+V7 Orde konvergensi (kemiringan log-log),0.9999981379487479,1.0,0.00018620512520772792,ya
