@@ -34,8 +34,8 @@ Kompilasi laporan: unggah `laporan.tex` dan folder `gambar/` ke Overleaf (butuh 
 ## Kontribusi anggota
 | Anggota | Bagian yang dikerjakan |
 |---|---|
-| Muhammad Danish Safaraz | (isi) |
-| Dhenara Khanza Laudya | (isi) |
+| Muhammad Danish Safaraz | (Analisis Konsep Fisika & Python) |
+| Dhenara Khanza Laudya | (Menyusun Laporan LaTex, Memahami Konsep Fisika) |
 
 ## Acuan
 - A. Radhy, *Modul Fisika Terapan, Part 1: Dinamika Rotasi*, Edisi 1.0, Dept. Teknik Instrumentasi, Fakultas Vokasi ITS, 2026 (acuan rubrik).
