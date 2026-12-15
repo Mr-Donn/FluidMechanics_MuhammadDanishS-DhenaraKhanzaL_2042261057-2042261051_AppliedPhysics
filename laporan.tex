@@ -1,0 +1,300 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\IfFileExists{indonesian.ldf}{\usepackage[indonesian]{babel}}{}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{cite}
+% Nama bahasa Indonesia (dipakai juga bila paket babel-indonesian tidak ada)
+\def\figurename{Gambar}
+\def\tablename{Tabel}
+\def\abstractname{Abstrak}
+\def\IEEEkeywordsname{Kata Kunci}
+\def\refname{Daftar Pustaka}
+\def\appendixname{Lampiran}
+
+\begin{document}
+
+\title{Analisis Hukum Torricelli: Pengaruh Kedalaman Lubang terhadap Kecepatan Semburan dan Jangkauan Pancaran Air}
+
+\author{\IEEEauthorblockN{Muhammad Danish Safaraz (2042261057) dan Dhenara Khanza Laudya (2042261051)}
+\IEEEauthorblockA{Departemen Teknik Instrumentasi, Fakultas Vokasi\\
+Institut Teknologi Sepuluh Nopember\\
+Surabaya, Indonesia}}
+
+\maketitle
+
+\begin{abstract}
+Makalah ini mengkaji pengaruh kedalaman lubang $h$ pada dinding wadah terhadap kecepatan semburan dan jangkauan mendatar pancaran air. Model dibangun dari persamaan Bernoulli (hukum Torricelli) dan gerak peluru, diverifikasi dengan hitungan manual serta tujuh uji konsistensi, lalu disimulasikan dengan integrasi Euler di Python. Dua parameter divariasikan masing-masing pada tiga nilai: tinggi air $H$ (0,30; 0,40; 0,50 m) dan koefisien kecepatan $C_v$ (0,90; 0,95; 1,00), dengan lima kedalaman lubang. Jangkauan maksimum sama dengan $C_v H$ dan terjadi pada $h=H/2$; kecepatan naik sebanding dengan $\sqrt{h}$, yaitu 2,65 kali lebih besar ketika $h$ naik tujuh kali. Simulasi menyimpang 0,19--0,50\% dari rumus analitik pada $\Delta t=1$ ms dan konvergen dengan orde 1,00. Kajian ini murni numerik: tidak ada data eksperimen, dan $C_v<1$ hanyalah rentang sensitivitas, bukan hasil ukur. Untuk eksperimen lanjutan, rantai ukur dengan penggaris resolusi 1 mm memberi ketidakpastian baku $C_v$ sebesar 0,10--0,40\%.
+\end{abstract}
+
+\begin{IEEEkeywords}
+hukum Torricelli, persamaan Bernoulli, kecepatan semburan, gerak peluru, simulasi Python, mekanika fluida
+\end{IEEEkeywords}
+
+\section{Pendahuluan}
+Air yang memancar dari lubang pada dinding wadah adalah kasus dasar mekanika fluida. Semakin dalam lubang, semakin besar tekanan hidrostatik dan semakin cepat semburannya, tetapi jangkauan mendatar juga bergantung pada tinggi lubang di atas bidang jatuh. Hubungan antara tinggi kolom cairan dan kecepatan alir ini mendasari pengukuran level dan debit dalam instrumentasi.
+
+Pancaran dari lubang pada berbagai ketinggian lazim dipakai sebagai demonstrasi dan praktikum \cite{lopac}. Koefisien debit lubang telah diukur pada wadah yang mengosongkan diri \cite{hicks,wadhwa}, aliran lubang kecil pada botol silinder telah dibandingkan dengan teori \cite{oliveira}, dan perangkat lunak analisis video Tracker telah dipakai untuk praktikum di rumah \cite{damo}. Makalah ini tidak mengklaim fisika baru. Kontribusinya adalah paket simulasi terstruktur yang (i) memisahkan pengaruh tinggi air dan koefisien kecepatan pada jangkauan, (ii) diverifikasi secara kuantitatif, dan (iii) dilengkapi analisis rantai ukur untuk merancang eksperimen lanjutan.
+
+Pertanyaan penelitian yang dijawab secara terukur:
+\begin{enumerate}
+\item[PP1.] Berapa kecepatan semburan $v$ untuk $h=0{,}05$--$0{,}35$ m, dan apakah simulasi sesuai rumus analitik dengan selisih di bawah 1\%?
+\item[PP2.] Pada kedalaman berapa jangkauan maksimum, berapa nilainya, dan bagaimana bergantung pada $H$?
+\item[PP3.] Berapa persen $v$ dan $x$ berubah bila $C_v$ turun dari 1,00 ke 0,90?
+\item[PP4.] Resolusi ukur apa yang cukup untuk menentukan $C_v$ pada eksperimen lanjutan?
+\end{enumerate}
+
+\section{Model Fisika dan Penurunan}
+\subsection{Sistem, asumsi, dan sumbu}
+Gambar~\ref{fig:skema} menunjukkan sistem. Sumbu $x$ mendatar dari dinding wadah dan sumbu $y$ vertikal ke atas dari bidang jatuh, yang dianggap sama dengan dasar wadah. Kedalaman lubang $h$ diukur ke bawah dari permukaan bebas, tinggi air dari bidang jatuh adalah $H$, dan tinggi lubang adalah $y=H-h$. Asumsi model:
+\begin{enumerate}
+\item fluida tak termampatkan dan tak kental;
+\item aliran kuasi-tunak: permukaan air dijaga konstan atau turun sangat lambat;
+\item lubang kecil dibanding penampang wadah ($d\ll D$);
+\item tekanan pada permukaan bebas dan di luar lubang sama dengan tekanan atmosfer $p_0$;
+\item pancaran meninggalkan lubang secara horizontal;
+\item tanpa hambatan udara dan tegangan permukaan.
+\end{enumerate}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{gambar/gambar1_skema.png}
+\caption{Skema wadah berlubang. $H$: tinggi air dari bidang jatuh; $h$: kedalaman lubang; $y=H-h$: tinggi lubang; $x$: jangkauan mendatar; $g$: percepatan gravitasi.}
+\label{fig:skema}
+\end{figure}
+
+\subsection{Kecepatan semburan}
+Persamaan Bernoulli antara permukaan bebas (kecepatan $v_1$, luas $A$) dan lubang (kecepatan $v$, luas $a$) \cite{white,serway} memberikan
+\begin{equation}
+p_0+\tfrac12\rho v_1^{2}+\rho gH=p_0+\tfrac12\rho v^{2}+\rho g y .
+\label{eq:bernoulli}
+\end{equation}
+Kekekalan massa menghasilkan $A v_1=a v$, sehingga $v_1=(a/A)v$ dengan $a/A=(d/D)^2$. Dengan $H-y=h$, persamaan (\ref{eq:bernoulli}) menjadi
+\begin{equation}
+v=\sqrt{\frac{2gh}{1-(d/D)^{4}}}\;\approx\;\sqrt{2gh}\quad (d\ll D),
+\label{eq:torricelli}
+\end{equation}
+yaitu hukum Torricelli. Satuan: $\sqrt{(\mathrm{m/s^2})\,\mathrm{m}}=\mathrm{m/s}$. Pada air nyata, gesekan dan kontraksi pancaran mengurangi kecepatan menjadi $v=C_v\sqrt{2gh}$ dengan $C_v\le 1$.
+
+\subsection{Jangkauan dan titik maksimum}
+Pancaran keluar horizontal dari ketinggian $y$, sehingga $y=\tfrac12 gt^2$ dan waktu jatuhnya $t=\sqrt{2(H-h)/g}$ \cite{halliday}. Jangkauannya
+\begin{equation}
+x=vt=2C_v\sqrt{h(H-h)}\quad[\mathrm{m}].
+\label{eq:range}
+\end{equation}
+Dengan $\mathrm{d}x/\mathrm{d}h=0$ diperoleh $H-2h=0$, jadi
+\begin{equation}
+h^{*}=\frac{H}{2},\qquad x_{\max}=C_vH .
+\label{eq:max}
+\end{equation}
+Persamaan (\ref{eq:range}) simetris terhadap $h\leftrightarrow H-h$. Kecepatan saat menyentuh bidang jatuh memenuhi $v_j^{2}=v^{2}+(gt)^{2}=2gH$ untuk $C_v=1$, tidak bergantung pada $h$. Dari eksperimen, koefisien kecepatan ditaksir dengan
+\begin{equation}
+C_v=\frac{x_m}{2\sqrt{h(H-h)}} ,
+\label{eq:cv}
+\end{equation}
+dengan $x_m$ jangkauan terukur.
+
+\subsection{Domain keberlakuan}
+Model berlaku bila: (a) koreksi kontinuitas pada persamaan (\ref{eq:torricelli}) kecil; untuk $d/D=0{,}03$ faktornya 1,0000004, untuk $0{,}10$ adalah 1,00005, dan untuk $0{,}30$ masih 1,0041; (b) permukaan air tidak banyak turun selama pengukuran; untuk $D=0{,}10$ m, $d=3$ mm, $C_d=0{,}62$, dan $H=0{,}40$ m, penurunan 5\% terjadi setelah sekitar 13,0 s; (c) pancaran tidak terganggu hambatan udara, yang tidak dimodelkan. Bilangan Reynolds terkecil pada lubang, $\mathrm{Re}=vd/\nu\approx 3{,}0\times10^{3}$ (dengan $\nu=1{,}0\times10^{-6}$ m$^2$/s), menunjukkan aliran jauh dari rezim sangat kental.
+
+\section{Metodologi Simulasi}
+\subsection{Parameter dan asalnya}
+Tabel~\ref{tab:param} merangkum parameter dan asal masing-masing. Tidak ada parameter yang berasal dari pengukuran; nilai $C_v<1$ adalah rentang sensitivitas.
+
+\begin{table*}[t]
+\caption{Parameter simulasi dan asalnya}
+\label{tab:param}
+\centering
+\footnotesize
+\begin{tabular}{p{3.3cm}p{1.2cm}p{3.6cm}p{7.6cm}}
+\hline
+Parameter & Simbol & Nilai & Asal \\
+\hline
+Percepatan gravitasi & $g$ & 9,81 m/s$^2$ & Nilai baku bumi pada buku teks \cite{halliday} \\
+Tinggi air & $H$ & 0,30; 0,40; 0,50 m & Rancangan: variasi parameter 1; $H=0{,}40$ m sebagai kasus utama \\
+Kedalaman lubang & $h$ & $0{,}125H$; $0{,}25H$; $0{,}5H$; $0{,}75H$; $0{,}875H$ & Rancangan; untuk $H=0{,}40$ m menjadi 0,05; 0,10; 0,20; 0,30; 0,35 m \\
+Koefisien kecepatan & $C_v$ & 0,90; 0,95; 1,00 & Asumsi rentang sensitivitas (bukan hasil ukur); 1,00 = model ideal \\
+Diameter wadah, lubang & $D$, $d$ & 0,10 m; 3 mm & Rancangan alat eksperimen lanjutan \\
+Koefisien debit & $C_d$ & 0,62 & Asumsi nilai tipikal lubang bertepi tajam; nilai pasti harus diukur \cite{hicks,wadhwa}; dipakai hanya untuk batas validitas \\
+Massa jenis, viskositas kinematik air & $\rho$, $\nu$ & 998 kg/m$^3$; $1{,}0\times10^{-6}$ m$^2$/s & Asumsi untuk air sekitar 20\,$^\circ$C \\
+Resolusi penggaris & --- & 1 mm & Asumsi alat; ketidakpastian baku tipe B $=1\,\mathrm{mm}/(2\sqrt3)=0{,}289$ mm \\
+Langkah waktu & $\Delta t$ & 1 ms & Pilihan penulis; diuji pada bagian IV \\
+\hline
+\end{tabular}
+\end{table*}
+
+\subsection{Metode numerik}
+Lintasan dihitung dengan metode Euler eksplisit:
+\begin{equation}
+x_{n+1}=x_n+v\,\Delta t,\;\; y_{n+1}=y_n+v_{y,n}\Delta t,\;\; v_{y,n+1}=v_{y,n}-g\Delta t,
+\end{equation}
+dengan $v_y=0$ pada awal. Iterasi berhenti saat $y\le0$, dan titik jatuh diperoleh dengan interpolasi linear pada langkah terakhir. Metode ini berorde pertama.
+
+\subsection{Rancangan variasi dan program}
+Variasi parameter 1 adalah $H$ (tiga nilai) dengan lima kedalaman lubang dan $C_v=1$. Variasi parameter 2 adalah $C_v$ (tiga nilai) dengan lima kedalaman lubang dan $H=0{,}40$ m. Parameter lain dijaga tetap pada setiap perbandingan. Program \texttt{simulasi\_torricelli.py} tersusun atas blok parameter (\texttt{PARAM}), fungsi model (\texttt{kecepatan\_torricelli}, \texttt{jangkauan\_analitik}, \texttt{lintasan\_numerik}), fungsi verifikasi dan penyimpanan hasil, serta fungsi grafik. Seluruh parameter diubah hanya pada \texttt{PARAM}, dan satu perintah \texttt{python simulasi\_torricelli.py} menghasilkan ulang semua tabel (CSV) dan gambar; cara pemakaian ada di \texttt{README.md}.
+
+\section{Verifikasi dan Batas Validasi}
+Tabel~\ref{tab:verif} memuat delapan pemeriksaan dengan batas lulus 1\% yang ditetapkan sebelum program dijalankan. Semuanya lulus. Pembanding independen berupa hitungan manual (V1) dan hasil analitik (V2--V5).
+
+\begin{table}[t]
+\caption{Hasil uji verifikasi ($\Delta t=1$ ms)}
+\label{tab:verif}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{p{3.9cm}rrrc}
+\hline
+Uji & Numerik & Pemb. & Selisih (\%) & Hasil \\
+\hline
+V1 Hitungan manual, $H=0{,}40$, $h=0{,}10$ m ($x$, m) & 0,3471 & 0,3464 & 0,20 & Lulus \\
+V2 Simetri $x(h)=x(H-h)$ (beda maks.) & 0,31\% & 0 & 0,31 & Lulus \\
+V3 Posisi maksimum $h^*$ (m) & 0,200 & 0,200 & 0,0 & Lulus \\
+V3b Jangkauan maksimum ($x$, m) & 0,4010 & 0,4000 & 0,25 & Lulus \\
+V4 Laju saat jatuh $=\sqrt{2gH}$ (m/s) & 2,805 & 2,801 & 0,16 & Lulus \\
+V5 Kolaps $x/H$ terhadap $h/H$ (selisih maks.) & 0,0038 & 0 & 0,38 & Lulus \\
+V6 $x$ sebanding dengan $C_v$ (selisih maks.) & $<10^{-9}$ & 0 & $<10^{-7}$ & Lulus \\
+V7 Orde konvergensi (kemiringan log-log) & 1,000 & 1 & 0,00 & Lulus \\
+\hline
+\end{tabular}
+\end{table}
+
+Selisih simulasi terhadap rumus analitik selalu positif dan mengikuti $\Delta t/(2t)$, dengan $t$ waktu jatuh: pada $h=0{,}10$ m, $0{,}001/(2\times0{,}2473)=0{,}20\%$. Penyebabnya, Euler eksplisit memakai kecepatan vertikal langkah sebelumnya sehingga air tampak jatuh sedikit lebih lambat. Gambar~\ref{fig:konv} menunjukkan galat turun dari 1,62\% ($\Delta t=8$ ms) menjadi 0,10\% ($\Delta t=0{,}5$ ms), kemiringan 1,00 pada skala log-log, sesuai metode orde pertama.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\columnwidth]{gambar/gambar5_konvergensi.png}
+\caption{Konvergensi: galat relatif jangkauan simulasi Euler terhadap hitungan manual ($H=0{,}40$ m, $h=0{,}10$ m) untuk lima langkah waktu.}
+\label{fig:konv}
+\end{figure}
+
+\textbf{Batas klaim.} Verifikasi ini menunjukkan program mengimplementasikan model dengan benar dan galat numeriknya terkendali. Ini bukan validasi terhadap air nyata. Validasi memerlukan data eksperimen, yang belum ada.
+
+\section{Hasil dan Pembahasan}
+\subsection{Lintasan dan kecepatan semburan (PP1)}
+Gambar~\ref{fig:lintasan} dan Tabel~\ref{tab:utama} memperlihatkan hasil untuk $H=0{,}40$ m dan $C_v=1$. Kecepatan naik dari 0,990 m/s pada $h=0{,}05$ m menjadi 2,620 m/s pada $h=0{,}35$ m. Rasionya 2,65 sama dengan $\sqrt{7}$, sesuai $v\propto\sqrt h$ untuk kedalaman yang tujuh kali lebih besar. Simulasi menyimpang 0,19--0,50\% dari rumus analitik, di bawah batas 1\%.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{gambar/gambar2_lintasan.png}
+\caption{Lintasan pancaran untuk $H=0{,}40$ m, $C_v=1$. Garis: simulasi Euler; lingkaran dan penanda lain di dasar: jangkauan analitik.}
+\label{fig:lintasan}
+\end{figure}
+
+\begin{table}[t]
+\caption{Hasil untuk $H=0{,}40$ m dan $C_v=1$}
+\label{tab:utama}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{rrrrrrr}
+\hline
+$h$ (m) & $y$ (m) & $v$ (m/s) & $t$ (s) & $x_{\mathrm{an}}$ (m) & $x_{\mathrm{num}}$ (m) & Selisih (\%) \\
+\hline
+0,050 & 0,350 & 0,990 & 0,2671 & 0,2646 & 0,2651 & 0,19 \\
+0,100 & 0,300 & 1,401 & 0,2473 & 0,3464 & 0,3471 & 0,20 \\
+0,200 & 0,200 & 1,981 & 0,2019 & 0,4000 & 0,4010 & 0,25 \\
+0,300 & 0,100 & 2,426 & 0,1428 & 0,3464 & 0,3476 & 0,35 \\
+0,350 & 0,050 & 2,620 & 0,1010 & 0,2646 & 0,2659 & 0,50 \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Pengaruh tinggi air (parameter 1; PP2)}
+Pada Gambar~\ref{fig:H}, jangkauan tertinggi untuk tiap $H$ terjadi pada $h=H/2$ dengan nilai $x_{\max}=H$ (Tabel~\ref{tab:H}). Lubang pada $h$ dan $H-h$ memberi jangkauan sama. Penjelasan fisisnya: bertambahnya $h$ menaikkan $v\propto\sqrt h$, tetapi memperpendek waktu jatuh $t\propto\sqrt{H-h}$; hasil kalinya maksimum saat kedua faktor seimbang. Bila sumbu dinormalkan, $x/H$ terhadap $h/H$ jatuh pada satu kurva dengan selisih maksimum 0,0038 untuk ketiga $H$ (uji V5), sehingga $H$ hanya mengubah skala, bukan bentuk.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{gambar/gambar3_variasi_H.png}
+\caption{Jangkauan terhadap kedalaman lubang untuk tiga tinggi air ($C_v=1$). Garis: analitik; penanda: simulasi; bintang: jangkauan maksimum pada $h=H/2$.}
+\label{fig:H}
+\end{figure}
+
+\begin{table}[t]
+\caption{Posisi dan nilai jangkauan maksimum ($C_v=1$)}
+\label{tab:H}
+\centering
+\footnotesize
+\begin{tabular}{rrrr}
+\hline
+$H$ (m) & $h^*_{\mathrm{num}}$ (m) & $x_{\max}$ analitik (m) & $x_{\max}$ numerik (m) \\
+\hline
+0,30 & 0,150 & 0,300 & 0,3009 \\
+0,40 & 0,200 & 0,400 & 0,4010 \\
+0,50 & 0,250 & 0,500 & 0,5011 \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Pengaruh koefisien kecepatan (parameter 2; PP3)}
+Gambar~\ref{fig:Cv} menunjukkan bahwa $v$ dan $x$ keduanya berbanding lurus dengan $C_v$ (uji V6). Penurunan $C_v$ dari 1,00 ke 0,90 menurunkan $x_{\max}$ dari 0,400 m menjadi 0,360 m dan $v$ pada $h=0{,}35$ m dari 2,620 m/s menjadi 2,358 m/s, masing-masing turun 10\%. Pada $C_v=0{,}95$ nilainya 0,380 m dan 2,489 m/s. Akibatnya, pada $h=H/2$ persamaan (\ref{eq:cv}) menyederhanakan penaksiran menjadi $C_v=x_m/H$.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{gambar/gambar4_variasi_Cv.png}
+\caption{Pengaruh $C_v$ pada (a) kecepatan semburan dan (b) jangkauan ($H=0{,}40$ m). Garis: analitik; penanda: simulasi.}
+\label{fig:Cv}
+\end{figure*}
+
+\section{Kaitan Instrumentasi}
+Tabel~\ref{tab:rantai} memetakan besaran model ke alat ukur dan keluarannya. Jangkauan $x$ dibaca pada penggaris atau kertas milimeter di bidang jatuh, atau dari video dengan Tracker \cite{damo}. Kedalaman $h$ dan tinggi $H$ dibaca dari skala pada dinding transparan. Alternatifnya sensor tekanan: tekanan ukur di lubang $p=\rho g h$ menghasilkan $v=\sqrt{2p/\rho}$, dengan tekanan 490 Pa pada $h=0{,}05$ m sampai 3427 Pa pada $h=0{,}35$ m. Karena $\mathrm{d}v/v=\tfrac12\,\mathrm{d}p/p$, ketidakpastian $v$ sebesar 1\% pada $h=0{,}05$ m menuntut resolusi tekanan sekitar 9,8 Pa atau lebih baik.
+
+\begin{table}[t]
+\caption{Rantai ukur untuk eksperimen lanjutan}
+\label{tab:rantai}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{p{1.1cm}p{2.6cm}p{1.4cm}p{2.2cm}}
+\hline
+Besaran & Alat & Keluaran & Resolusi (asumsi) \\
+\hline
+$x$ & Penggaris atau video + Tracker & m & 1 mm \\
+$h$, $H$ & Skala pada dinding transparan; atau sensor tekanan & m; Pa & 1 mm; $\le 10$ Pa \\
+$t$ & Stopwatch atau video & s & 0,01 s \\
+\hline
+\end{tabular}
+\end{table}
+
+Untuk resolusi 1 mm, ketidakpastian baku tipe B adalah 0,289 mm. Perambatan ke $C_v$ (persamaan (\ref{eq:cv}), $C_v$ nominal 0,95, $x$, $h$, dan $H$ dianggap bebas) diberikan pada Tabel~\ref{tab:u}. Ketidakpastian terkecil terjadi dekat $h=H/2$, tempat sensitivitas terhadap $h$ hilang, dan terbesar dekat $h=0{,}35$ m. Seluruhnya 0,10--0,40\%, jauh di bawah selisih 5\% antar skenario $C_v$, sehingga resolusi 1 mm cukup untuk membedakannya, \emph{jika} hanya galat pembacaan yang ada. Bias sistematis tidak tercakup: lubang tidak tepat horizontal, titik asal pancaran yang sulit ditentukan, penurunan air (sekitar 13,0 s untuk turun 5\%), dan hambatan udara. Pengukuran sebaiknya diulang minimal lima kali dengan tinggi air dijaga konstan.
+
+\begin{table}[t]
+\caption{Tekanan ukur dan ketidakpastian baku akibat resolusi 1 mm}
+\label{tab:u}
+\centering
+\footnotesize
+\begin{tabular}{rrrr}
+\hline
+$h$ (m) & $p$ (Pa) & $u(v)/v$ (\%) & $u(C_v)/C_v$ (\%) \\
+\hline
+0,05 & 490 & 0,29 & 0,28 \\
+0,10 & 979 & 0,14 & 0,14 \\
+0,20 & 1958 & 0,07 & 0,10 \\
+0,30 & 2937 & 0,05 & 0,19 \\
+0,35 & 3427 & 0,04 & 0,40 \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Kesimpulan dan Rekomendasi}
+Berdasarkan simulasi untuk $H=0{,}40$ m: (PP1) kecepatan semburan naik dari 0,990 ke 2,620 m/s dan simulasi sesuai rumus analitik dengan selisih 0,19--0,50\%; (PP2) jangkauan maksimum $C_vH$ terjadi pada $h=H/2$, untuk $H=0{,}30$; $0{,}40$; $0{,}50$ m berturut-turut 0,30; 0,40; 0,50 m pada $C_v=1$; (PP3) penurunan $C_v$ sebesar 10\% menurunkan $v$ dan $x$ sebesar 10\%; (PP4) resolusi 1 mm memberi ketidakpastian $C_v$ sekitar 0,10--0,40\%.
+
+Rekomendasi terukur untuk eksperimen: gunakan $\Delta t\le 1$ ms (galat numerik $\le 0{,}50\%$); ukur $x$ pada $h=H/2$ dan hitung $C_v=x_m/H$; jaga $H$ konstan atau selesaikan pengukuran dalam beberapa detik; ulangi minimal lima kali. Keterbatasan: tidak ada data eksperimen, hambatan udara tidak dimodelkan, dan $C_d$ hanya asumsi tipikal. Langkah berikutnya adalah mengukur $x$ dan membandingkannya dengan model ini.
+
+\appendices
+\section{Berkas dan cara menjalankan}
+Berkas: \texttt{simulasi\_torricelli.py} (program), \texttt{README.md}, \texttt{hasil/} (tabel CSV dan \texttt{ringkasan.json}), \texttt{gambar/} (lima gambar), dan \texttt{laporan.tex}. Kebutuhan: Python 3 dengan NumPy dan Matplotlib. Perintah: \texttt{python simulasi\_torricelli.py}.
+
+\begin{thebibliography}{9}
+\bibitem{wadhwa} A. Wadhwa, ``Study of coefficient of discharge through orifices,'' \emph{Eur. J. Phys.}, vol. 43, p. 015702, 2021, doi: 10.1088/1361-6404/ac362e.
+\bibitem{hicks} A. Hicks and W. Slaton, ``Determining the coefficient of discharge for a draining container,'' \emph{Phys. Teach.}, vol. 52, no. 1, p. 43, 2014, doi: 10.1119/1.4849155.
+\bibitem{lopac} V. Lopac, ``Water jets from bottles, buckets, barrels, and vases with holes,'' \emph{Phys. Teach.}, vol. 53, no. 3, p. 169, 2015.
+\bibitem{oliveira} P. M. C. de Oliveira, A. Delfino, E. V. Costa, and C. A. F. Leite, ``Pin-hole water flow from cylindrical bottles,'' \emph{Phys. Educ.}, vol. 35, p. 110, 2000.
+\bibitem{damo} P. Dam-O, T. Eadkong, and P. Channuie, ``Lab at home of fluid draining with Tracker,'' arXiv:2203.07894, 2022.
+\bibitem{white} F. M. White, \emph{Fluid Mechanics}. McGraw-Hill.
+\bibitem{halliday} D. Halliday, R. Resnick, and J. Walker, \emph{Fundamentals of Physics}. Wiley.
+\bibitem{serway} R. A. Serway and J. W. Jewett, \emph{Physics for Scientists and Engineers}. Cengage Learning.
+\end{thebibliography}
+
+\end{document}
